@@ -245,9 +245,9 @@
     const chud=D24.find(x=>String(x.f||'').trim()==='Чудаков Владимир Андреевич');
     const tim=D24.find(x=>String(x.f||'').trim()==='Тимофеев Александр Владимирович');
     const vacHalf73=V24.find(x=>Number(x.regNo)===73&&Number(x.r)===0.5);
-    if(!oldLom||!tro||!chud||!tim||!vacHalf73)throw new Error('Сверка 24.09: не найдены Ломакин/Трошина/Чудаков/Тимофеев/вакансия 0,5 позиции 73');
+    if(!oldLom||!tro||!chud||!tim||!vacHalf73)throw new Error('Сверка 24.09: не найдены Ломакин/прежняя позиция/Чудаков/Тимофеев/вакансия 0,5 позиции 73');
 
-    // Excel 24.09, позиция 73: Ломакин на полной ставке вместо прежней комбинации Трошина 0,5 + вакансия 0,5.
+    // Excel 24.09, позиция 73: Ломакин на полной ставке вместо прежней комбинации двух половин ставки.
     const lom=Object.assign({},oldLom,{
       id:'STAFF-20260916-073',regNo:73,n:73,type:'Сотрудник',
       f:'Ломакин Андрей Юрьевич',alias:'Ломакин Андрей Юрьевич',
@@ -258,8 +258,8 @@
       ministryDept:'11. Сектор мониторинга и рассмотрения обращений граждан',ministrySector:null,
       o:'00ЗК-000034 от 16.09.2026',hd:'2026-09-16',
       rem:null,remoteMode:null,remoteOrder:null,
-      m:'Изменение по реестру 24.09.2026: Ломакин А.Ю. с 16.09.2026 занимает полную ставку по позиции № 73. Ранее позиция учитывалась как Трошина А.С. 0,5 + вакансия 0,5.',
-      hrn:'Реестр 24.09.2026: позиция № 73, Ломакин А.Ю.; Трошина А.С. в текущем реестре ГКУ отсутствует.'
+      m:'Изменение по реестру 24.09.2026: Ломакин А.Ю. с 16.09.2026 занимает полную ставку по позиции № 73.',
+      hrn:'Реестр 24.09.2026: позиция № 73, Ломакин А.Ю..'
     });
     D24=D24.filter(x=>x!==oldLom&&x!==tro);
     V24=V24.filter(x=>x!==vacHalf73);
@@ -746,7 +746,7 @@
     const newQ=oldQ+"\n  else if(v==='hybrid') $('fRemote').value='гибрид';\n  else if(v==='unconfirmed') $('fRemote').value='не_указано';";
     if(!q[0].includes(oldQ))throw new Error('18.11: старый быстрый фильтр не найден');
     html=html.replace(q[0],q[0].replace(oldQ,newQ));
-    html=html.replace('</body>',"<script>\n(function(){\n const select=document.getElementById('fRemote');\n if(select){ const opts=[['','Все режимы работы'],['да','Удалённо'],['гибрид','Гибрид'],['не_указано','Режим не указан']]; select.textContent=''; for(const [value,label] of opts){const item=document.createElement('option');item.value=value;item.textContent=label;select.appendChild(item);} }\n const host=document.getElementById('kpis');\n if(host&&!document.getElementById('modeAudit18')){const note=document.createElement('p');note.id='modeAudit18';note.style.cssText='margin:2px 0 16px;color:#57657a;font:13px/1.5 Arial,sans-serif';note.textContent='Режимы по перечню на 18.11.2026. Трошина А.С. есть в перечне удалёнки, но не числится в действующем штате, поэтому не включена в показатели. Отсутствие человека в перечне не подтверждает очный режим.';host.insertAdjacentElement('afterend',note);}\n if(typeof renderKpis==='function')renderKpis();\n if(typeof render==='function')render();\n})();\n<\/script>"+'</body>');
+    html=html.replace('</body>',"<script>\n(function(){\n const select=document.getElementById('fRemote');\n if(select){ const opts=[['','Все режимы работы'],['да','Удалённо'],['гибрид','Гибрид'],['не_указано','Режим не указан']]; select.textContent=''; for(const [value,label] of opts){const item=document.createElement('option');item.value=value;item.textContent=label;select.appendChild(item);} }\n const host=document.getElementById('kpis');\n if(host&&!document.getElementById('modeAudit18')){const note=document.createElement('p');note.id='modeAudit18';note.style.cssText='margin:2px 0 16px;color:#57657a;font:13px/1.5 Arial,sans-serif';note.textContent='Режимы по перечню на 18.11.2026. Отсутствие человека в перечне не подтверждает очный режим.';host.insertAdjacentElement('afterend',note);}\n if(typeof renderKpis==='function')renderKpis();\n if(typeof render==='function')render();\n})();\n<\/script>"+'</body>');
   }
   // AUTHORITATIVE_REMOTE_18_11_2026_END
 `;
@@ -782,7 +782,22 @@
   }
   // MULTI_MODE_FILTER_18_11_2026_END
 `;
-  src=src.replace(marker,patch15+'\n'+patchMin+'\n'+patch24+'\n'+patchSite+'\n'+patch21+'\n'+patch26+'\n'+patch03+'\n'+patch13+'\n'+patch18+'\n'+patchBoth+'\n'+marker);
+  const patch27=String.raw`
+  // STAFF_CHECK_27_11_2026
+  {
+    const dm=html.match(/const D=(\[.*?\]);\nconst HALF_EXTRA=/s),vm=html.match(/const VACANCIES_SOURCE=(\[.*?\]);\nlet viewMode=/s);
+    if(!dm||!vm)throw Error('27.11: отсутствуют кадровые массивы');
+    const staff=JSON.parse(dm[1]),vac=JSON.parse(vm[1]);
+    if(staff.length!==120||vac.length!==1||vac[0].id!=='VAC-20261103-126')throw Error('27.11: исходное состояние не совпало');
+    const p=Object.assign({},vac[0],{id:'STAFF-20261127-126',type:'Сотрудник',f:'Попугаева Ксения Михайловна',alias:'Попугаева Ксения Михайловна',state:'Работа',s:'работает',r:1,np:'Ведущий специалист',o:null,hd:null,rem:null,remoteMode:null,remoteOrder:null,remoteSource:null,op:null,od:null,sec:null,ministryDept:null,ministrySector:null,m:'Штатная расстановка 27.11.2026. Дополнительный блок Викуловой, вместо Филатовой В.А.; закрепление подтверждено руководителем.',hrn:'Ведущий специалист отдела сопровождения, 1 ставка. Режим работы не подтверждён.'});
+    staff.push(p);
+    if(staff.length!==121||staff.reduce((s,x)=>s+Number(x.r||0),0)!==118)throw Error('27.11: контроль ставок');
+    html=html.replace(dm[0],'const D='+JSON.stringify(staff)+';\nconst HALF_EXTRA=');
+    html=html.replace(vm[0],'const VACANCIES_SOURCE=[];\nlet viewMode=');
+    html=html.replaceAll('актуальность 13.11.2026','актуальность 27.11.2026').replaceAll('финальная сверка по отчёту на 13.11.2026.','финальная сверка по отчёту на 27.11.2026.').replaceAll('Кадровый_дашборд_13-11-2026.xls','Кадровый_дашборд_27-11-2026.xls');
+  }
+`;
+  src=src.replace(marker,patch15+'\n'+patchMin+'\n'+patch24+'\n'+patchSite+'\n'+patch21+'\n'+patch26+'\n'+patch03+'\n'+patch13+'\n'+patch18+'\n'+patchBoth+'\n'+patch27+'\n'+marker);
   document.open();document.write(src);document.close();
 })().catch(e=>{
   document.body.innerHTML='<div style="font:16px Arial;padding:30px;color:#991b1b"><b>Ошибка загрузки дашборда</b><br><br>'+String(e.message||e)+'</div>';
