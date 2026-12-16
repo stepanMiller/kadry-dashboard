@@ -797,7 +797,24 @@
     html=html.replaceAll('актуальность 13.11.2026','актуальность 27.11.2026').replaceAll('финальная сверка по отчёту на 13.11.2026.','финальная сверка по отчёту на 27.11.2026.').replaceAll('Кадровый_дашборд_13-11-2026.xls','Кадровый_дашборд_27-11-2026.xls');
   }
 `;
-  src=src.replace(marker,patch15+'\n'+patchMin+'\n'+patch24+'\n'+patchSite+'\n'+patch21+'\n'+patch26+'\n'+patch03+'\n'+patch13+'\n'+patch18+'\n'+patchBoth+'\n'+patch27+'\n'+marker);
+  const patchKuz=String.raw`
+  // CURATOR_KUZNETSOVA_16_12_2026
+  {
+    const dm=html.match(/const D=(\[.*?\]);\nconst HALF_EXTRA=/s);
+    if(!dm)throw Error('16.12: кадровый массив не найден');
+    const rows=JSON.parse(dm[1]);
+    const ids=['STAFF-243','STAFF-241','STAFF-194'];
+    const note='Внутреннее закрепление: Кузнецова ТС, начальник Управления по работе с управляющими организациями (по представленному письму; сведения внесены 16.12.2026).';
+    for(const id of ids){
+      const x=rows.find(x=>x.id===id);
+      if(!x||x.z!=='Бондарева')throw Error('16.12: не совпало закрепление '+id);
+      x.i='Кузнецова ТС';
+      for(const f of ['m','hrn'])if(!String(x[f]||'').includes(note))x[f]=(String(x[f]||'')+' '+note).trim();
+    }
+    html=html.replace(dm[0],'const D='+JSON.stringify(rows)+';\nconst HALF_EXTRA=');
+  }
+`;
+  src=src.replace(marker,patch15+'\n'+patchMin+'\n'+patch24+'\n'+patchSite+'\n'+patch21+'\n'+patch26+'\n'+patch03+'\n'+patch13+'\n'+patch18+'\n'+patchBoth+'\n'+patch27+'\n'+patchKuz+'\n'+marker);
   document.open();document.write(src);document.close();
 })().catch(e=>{
   document.body.innerHTML='<div style="font:16px Arial;padding:30px;color:#991b1b"><b>Ошибка загрузки дашборда</b><br><br>'+String(e.message||e)+'</div>';
